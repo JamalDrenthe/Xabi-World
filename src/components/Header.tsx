@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
+import { Logo } from './Logo';
 import {
   Search,
   Bell,
@@ -33,16 +34,27 @@ import {
 
 interface HeaderProps {
   onMenuClick: () => void;
+  onMenuClose: () => void;
+  menuOpen: boolean;
+  navigation: ReactNode;
   darkMode: boolean;
   onDarkModeToggle: () => void;
   onSettingsClick: () => void;
 }
 
-export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClick }: HeaderProps) {
+export function Header({ onMenuClick, onMenuClose, menuOpen, navigation, darkMode, onDarkModeToggle, onSettingsClick }: HeaderProps) {
   const { language, toggleLanguage, t } = useLanguage();
   const { currentUser, isAdmin, demoAccounts, switchUser, logout } = useAuth();
   const { privacyMode, togglePrivacyMode, resetDemoData, totalBalance } = useFinancial();
   const [unreadNotifications, setUnreadNotifications] = useState(2);
+
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    panelRef.current?.querySelector('button')?.focus();
+    return () => triggerRef.current?.focus();
+  }, [menuOpen]);
 
   const initials = currentUser?.initials || 'DV';
   const displayName = currentUser?.fullName || 'Gebruiker';
@@ -53,19 +65,23 @@ export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClic
   };
 
   return (
-    <header className="dashboard-header sticky top-0 z-40 bg-card/85 border-b border-border px-4 py-3.5 backdrop-blur-xl md:px-6 lg:px-8">
+    <header className="dashboard-header sticky top-0 z-40 bg-card border-b border-border px-4 py-3.5 md:px-6 lg:px-8">
       <div className="flex items-center justify-between gap-4">
         {/* Left side */}
         <div className="flex items-center gap-4">
           <Button
             variant="ghost"
             size="icon"
-            onClick={onMenuClick}
-            className="lg:hidden"
+            ref={triggerRef}
+            onClick={menuOpen ? onMenuClose : onMenuClick}
+            aria-label="Menu"
+            aria-controls="dashboard-navigation"
+            aria-expanded={menuOpen}
           >
             <Menu className="w-5 h-5" />
           </Button>
 
+          <Logo />
           <div className="hidden sm:block">
             <div className="flex items-center gap-2">
               <p className="dashboard-overline text-[11px] uppercase tracking-[0.16em] text-muted-foreground font-semibold">
@@ -92,14 +108,21 @@ export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClic
           </div>
         </div>
 
-        {/* Right side controls */}
-        <div className="flex items-center gap-2.5 md:gap-3.5">
+      </div>
+      {menuOpen && <div className="fixed inset-0 z-10 bg-black/40" onClick={onMenuClose} />}
+      <div id="dashboard-navigation" ref={panelRef} hidden={!menuOpen}
+        className="fixed inset-y-0 left-0 z-20 w-[min(22rem,90vw)] overflow-y-auto border-r bg-card shadow-lg"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && !event.defaultPrevented) onMenuClose();
+        }}>
+        <div className="flex flex-wrap items-center gap-2 border-b p-4">
+          <Button type="button" onClick={onMenuClose}>Menu sluiten</Button>
           {/* Global Search Bar */}
-          <div className="relative hidden lg:block">
+          <div className="relative w-full">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
               placeholder={t('search')}
-              className="h-10 w-64 rounded-full border border-border/80 bg-muted/60 pl-10 text-xs shadow-none focus-visible:ring-1 focus-visible:ring-primary/40"
+              className="h-10 w-full rounded-full border border-border/80 bg-muted/60 pl-10 text-xs shadow-none focus-visible:ring-1 focus-visible:ring-primary/40"
               onKeyDown={(event) => {
                 if (event.key === 'Enter' && event.currentTarget.value.trim()) {
                   toast.info(`${t('searchReady')} “${event.currentTarget.value.trim()}”`);
@@ -148,8 +171,8 @@ export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClic
           <Button
             variant="ghost"
             size="icon"
-            onClick={onSettingsClick}
-            className="hidden sm:flex rounded-full border border-border/70 bg-card/70 hover:bg-muted"
+            onClick={() => { onSettingsClick(); onMenuClose(); }}
+            className="rounded-full border border-border/70 bg-card/70 hover:bg-muted"
             title={t('settings')}
           >
             <Settings2 className="h-4 w-4" />
@@ -286,7 +309,7 @@ export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClic
                 <span>Herstel demo-data</span>
               </DropdownMenuItem>
 
-              <DropdownMenuItem onClick={onSettingsClick} className="cursor-pointer text-xs p-2">
+              <DropdownMenuItem onClick={() => { onSettingsClick(); onMenuClose(); }} className="cursor-pointer text-xs p-2">
                 <Settings2 className="mr-2 h-3.5 w-3.5" />
                 <span>Instellingen & Beheer</span>
               </DropdownMenuItem>
@@ -305,6 +328,7 @@ export function Header({ onMenuClick, darkMode, onDarkModeToggle, onSettingsClic
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {navigation}
       </div>
     </header>
   );

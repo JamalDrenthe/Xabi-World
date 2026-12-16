@@ -6,20 +6,16 @@ import {
   CreditCard, 
   Puzzle,
   Settings,
-  X,
   LogOut,
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useLanguage } from '@/lib/use-language';
 import { useAuth } from '@/lib/auth-context';
-import { Logo } from '@/components/Logo';
 
 interface SidebarProps {
   activeSection: string;
   onSectionChange: (section: string) => void;
-  isOpen: boolean;
-  onClose: () => void;
   onLogout: () => void;
 }
 
@@ -33,7 +29,7 @@ const menuItems = [
   { id: 'settings', key: 'settings', icon: Settings },
 ];
 
-export function Sidebar({ activeSection, onSectionChange, isOpen, onClose, onLogout }: SidebarProps) {
+export function Sidebar({ activeSection, onSectionChange, onLogout }: SidebarProps) {
   const { t } = useLanguage();
   const { currentUser, isAdmin } = useAuth();
 
@@ -49,31 +45,8 @@ export function Sidebar({ activeSection, onSectionChange, isOpen, onClose, onLog
     : 'Basis Lid';
 
   return (
-    <aside 
-      className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 transform border-r border-border bg-card/95 backdrop-blur-xl transition-transform duration-300 ease-in-out lg:static",
-        isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-      )}
-    >
-      <div className="flex flex-col h-full">
-        {/* Logo */}
-        <div className="flex items-center justify-between border-b border-border px-5 py-6">
-          <div className="flex items-center gap-3">
-            <div>
-              <Logo />
-              <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                {t('financialClarity')}
-              </span>
-            </div>
-          </div>
-          <button 
-            onClick={onClose}
-            className="rounded-lg p-2 hover:bg-muted lg:hidden"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
+    <aside>
+      <div>
         {/* Navigation */}
         <nav className="flex-1 space-y-1 overflow-y-auto p-4">
           {menuItems.map((item) => {

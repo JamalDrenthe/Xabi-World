@@ -53,21 +53,21 @@ export function DashboardView({ darkMode, onDarkModeToggle, onLogout }: Dashboar
     <FinancialProvider>
       <div className={`dashboard-shell min-h-screen bg-background ${darkMode ? 'dark' : ''}`}>
         <div className="flex h-screen overflow-hidden">
-          <Sidebar
-            activeSection={activeSection}
-            isOpen={sidebarOpen}
-            onClose={() => setSidebarOpen(false)}
-            onLogout={onLogout}
-            onSectionChange={(section) => {
-              setActiveSection(section as Section);
-              setSidebarOpen(false);
-            }}
-          />
           <div className="flex flex-1 flex-col overflow-hidden">
             <Header
               darkMode={darkMode}
               onDarkModeToggle={onDarkModeToggle}
               onMenuClick={() => setSidebarOpen(true)}
+              onMenuClose={() => setSidebarOpen(false)}
+              menuOpen={sidebarOpen}
+              navigation={<Sidebar
+            activeSection={activeSection}
+            onLogout={onLogout}
+            onSectionChange={(section) => {
+              setActiveSection(section as Section);
+              setSidebarOpen(false);
+            }}
+          />}
               onSettingsClick={() => setActiveSection('settings')}
             />
             <main className="dashboard-main flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
