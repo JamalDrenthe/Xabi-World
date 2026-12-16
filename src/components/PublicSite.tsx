@@ -1,4 +1,4 @@
-import { useState, useEffect, Fragment } from 'react';
+import { useState, useEffect, useRef, Fragment } from 'react';
 import { toast } from 'sonner';
 import confetti from 'canvas-confetti';
 import type { FormEvent, ReactNode } from 'react';
@@ -198,6 +198,21 @@ export const ECOSYSTEM_COMPANIES: EcosystemCompany[] = [
 function MarketingLayout({ route, navigate, children }: MarketingLayoutProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const menuPanel = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    menuPanel.current?.querySelector('button')?.focus();
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('keydown', onEscape);
+      menuToggle.current?.focus();
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -225,29 +240,12 @@ function MarketingLayout({ route, navigate, children }: MarketingLayoutProps) {
       >
         <div className="marketing-container flex h-20 items-center justify-between">
           <Logo onClick={() => { window.location.hash = '#home'; }} />
-          <nav className="hidden items-center gap-8 md:flex">
-            {navItems.map((item) => (
-              <button
-                className={`marketing-nav-link ${route === item.route ? 'is-active' : ''}`}
-                key={item.route}
-                onClick={() => handleNavigate(item.route)}
-                type="button"
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-          <div className="hidden items-center gap-3 md:flex">
-            <button className="marketing-quiet-button" onClick={() => handleNavigate('login')} type="button">
-              Inloggen
-            </button>
-            <button className="marketing-primary-button" onClick={() => handleNavigate('register')} type="button">
-              Word lid <ArrowUpRight className="h-4 w-4" />
-            </button>
-          </div>
           <button
             aria-label={menuOpen ? 'Menu sluiten' : 'Menu openen'}
-            className="marketing-mobile-toggle md:hidden"
+            ref={menuToggle}
+            aria-expanded={menuOpen}
+            aria-controls="marketing-navigation"
+            className="marketing-mobile-toggle"
             onClick={() => setMenuOpen((open) => !open)}
             type="button"
           >
@@ -255,9 +253,9 @@ function MarketingLayout({ route, navigate, children }: MarketingLayoutProps) {
           </button>
         </div>
         {menuOpen && (
-          <div className="marketing-mobile-menu md:hidden">
+          <nav id="marketing-navigation" ref={menuPanel} aria-label="Hoofdnavigatie" className="marketing-mobile-menu max-h-[calc(100dvh-5rem)] overflow-y-auto">
             {navItems.map((item) => (
-              <button key={item.route} onClick={() => handleNavigate(item.route)} type="button">
+              <button key={item.route} aria-current={route === item.route ? "page" : undefined} onClick={() => handleNavigate(item.route)} type="button">
                 {item.label}
               </button>
             ))}
@@ -267,7 +265,7 @@ function MarketingLayout({ route, navigate, children }: MarketingLayoutProps) {
             <button className="marketing-primary-button justify-center" onClick={() => handleNavigate('register')} type="button">
               Word lid <ArrowUpRight className="h-4 w-4" />
             </button>
-          </div>
+          </nav>
         )}
       </header>
       <div className="flex-1">
